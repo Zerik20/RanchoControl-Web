@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="es-MX" data-tema="noche">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RanchoControl · El control de tu rancho en el celular</title>
+  <meta name="description" content="Software ganadero hecho en Sucilá, Yucatán: animales y aretes, potreros, pesajes, sanidad, clima, ventas y una granja 3D con tus animales reales. Funciona sin señal. Prueba el demo sin registrarte.">
+  <meta name="theme-color" content="#12160d">
+  <meta property="og:title" content="RanchoControl · El control de tu rancho en el celular">
+  <meta property="og:description" content="Ganado, potreros, sanidad, clima y ventas desde el celular, también en 3D. Hecho para ganaderos de Yucatán. Demo gratis sin registro.">
+  <meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Ganader%C3%ADa_en_Tizim%C3%ADn.jpg/1280px-Ganader%C3%ADa_en_Tizim%C3%ADn.jpg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐄</text></svg>">
+  <script>
+    // Antes de pintar: tema guardado y si hay animaciones (sin "anim" todo se ve aunque Anime.js no cargue).
+    try { const t = localStorage.getItem('rc_tema'); if (t === 'dia' || t === 'noche') document.documentElement.dataset.tema = t; } catch {}
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('anim');
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,500;0,700;0,800;1,700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+      "animejs": "https://cdn.jsdelivr.net/npm/animejs@4.5.0/+esm"
+    } }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <!-- Siluetas reutilizables (animales y plantas que decoran la página) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="s-agave" viewBox="0 0 100 80">
+      <polygon points="45,79 55,79 4,42"/><polygon points="45,79 55,79 16,14"/><polygon points="46,79 54,79 34,2"/>
+      <polygon points="47,79 53,79 50,0"/><polygon points="46,79 54,79 66,2"/><polygon points="45,79 55,79 84,14"/>
+      <polygon points="45,79 55,79 96,42"/><polygon points="44,79 56,79 26,30"/><polygon points="44,79 56,79 74,30"/>
+    </symbol>
+    <symbol id="s-vaca" viewBox="0 0 120 80">
+      <path d="M22 32Q20 22 32 22H46Q52 9 63 20L88 22Q99 22 100 33V50Q98 57 90 57H30Q22 57 22 49Z"/>
+      <path d="M95 25L112 29Q119 33 115 42L104 45Q97 41 95 34Z"/><path d="M101 28L93 40L99 39Z"/>
+      <path d="M88 50Q96 62 103 45L96 44Z"/>
+      <rect x="29" y="54" width="6" height="25" rx="2"/><rect x="40" y="54" width="6" height="25" rx="2"/>
+      <rect x="80" y="54" width="6" height="25" rx="2"/><rect x="90" y="54" width="6" height="25" rx="2"/>
+      <path d="M23 33Q11 42 14 60" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="s-borrego" viewBox="0 0 90 60">
+      <ellipse cx="40" cy="30" rx="27" ry="15"/><ellipse cx="72" cy="21" rx="10" ry="7"/><path d="M64 16L58 9L66 13Z"/>
+      <rect x="20" y="40" width="5" height="19" rx="2"/><rect x="30" y="40" width="5" height="19" rx="2"/>
+      <rect x="48" y="40" width="5" height="19" rx="2"/><rect x="57" y="40" width="5" height="19" rx="2"/>
+    </symbol>
+    <symbol id="s-gallina" viewBox="0 0 60 60">
+      <ellipse cx="27" cy="34" rx="18" ry="14"/><circle cx="44" cy="17" r="7"/><path d="M38 20L44 30H34Z"/>
+      <polygon points="11,30 2,12 18,24"/><polygon points="50,15 58,18 50,21"/><path d="M41 10Q44 4 47 10Z"/>
+      <path d="M24 47V58M32 47V58" stroke="currentColor" stroke-width="2.5"/>
+    </symbol>
+    <symbol id="s-pajaro" viewBox="0 0 60 30">
+      <path d="M0 12Q15 0 30 12Q45 0 60 12Q45 6 30 17Q15 6 0 12Z"/><path d="M28 15L26 29L32 29L32 15Z"/>
+    </symbol>
+    <symbol id="s-maiz" viewBox="0 0 40 120">
+      <rect x="18.5" y="10" width="3" height="110"/><path d="M20 40Q2 30 0 10Q10 30 20 34Z"/><path d="M20 62Q38 52 40 30Q30 52 20 56Z"/>
+      <path d="M20 86Q2 78 2 58Q12 78 20 80Z"/><ellipse cx="25" cy="44" rx="4.5" ry="11" transform="rotate(18 25 44)"/>
+    </symbol>
+    <symbol id="s-huella" viewBox="0 0 40 40"><path d="M6 20Q4 4 17 4V36Q6 36 6 20Z"/><path d="M34 20Q36 4 23 4V36Q34 36 34 20Z"/></symbol>
+  </svg>
+
+  <a class="saltar" href="#funciones">Saltar al contenido</a>
+
+  <header class="barra" id="barra">
+    <a class="marca" href="#inicio" aria-label="RanchoControl, inicio">
+      <span class="marca-icono" aria-hidden="true">🐄</span>
+      <span>Rancho<b>Control</b></span>
+    </a>
+    <nav class="menu" id="menu" aria-label="Secciones">
+      <a href="#funciones">Funciones</a>
+      <a href="#granja">Granja 3D</a>
+      <a href="#yucatan">Base Yucatán</a>
+      <a href="#planes">Planes</a>
+      <a href="#medida">A medida</a>
+      <a href="#preguntas">Preguntas</a>
+      <a class="menu-entrar" data-app="/entrar" href="#demo">Entrar</a>
+    </nav>
+    <button class="tema" id="btnTema" type="button" aria-label="Cambiar a modo día">☀️</button>
+    <a class="boton boton-trigo boton-chico" data-app="/demo" href="#demo">Probar demo</a>
+    <button class="hamburguesa" id="hamburguesa" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+  </header>
+
+  <main>
+    <!-- ============ PORTADA CON RANCHO 3D ============ -->
+    <section class="portada" id="inicio">
+      <div class="estrellas" id="estrellas" aria-hidden="true"></div>
+      <div class="astro" aria-hidden="true"></div>
+      <svg class="deco ave-vuela a1" aria-hidden="true"><use href="#s-pajaro"/></svg>
+      <svg class="deco ave-vuela a2" aria-hidden="true"><use href="#s-pajaro"/></svg>
+      <div class="portada-texto">
+        <p class="sello entra"><span>🌵</span> Hecho en Sucilá, Yucatán, para el campo mexicano</p>
+        <h1 id="tituloPortada">Tu rancho, <em>en la palma</em> de tu mano.</h1>
+        <p class="portada-lema entra">Animales y aretes, potreros, pesajes, vacunas, clima y ventas en un solo lugar. Lo capturas en la manga aunque no haya señal, y lo ves en tablas o en una granja 3D con tus animales reales.</p>
+        <div class="acciones entra">
+          <a class="boton boton-trigo boton-grande brillo" data-app="/demo" href="#demo">Probar el demo gratis <span aria-hidden="true">→</span></a>
+          <a class="boton boton-hueco boton-grande" href="#video">▶ Ver el video</a>
+        </div>
+        <ul class="portada-datos entra">
+          <li><b data-cuenta="30">30</b> días de prueba sin tarjeta</li>
+          <li><b data-cuenta="7">7</b> especies de ganado</li>
+          <li><b data-cuenta="106">106</b> municipios de Yucatán</li>
+          <li><b>Sin señal</b> también captura</li>
+        </ul>
+      </div>
+      <div class="portada-3d" id="rancho3d" aria-label="Rancho en 3D interactivo: arrastra para girar y toca un animal para ver su ficha">
+        <img class="respaldo-3d" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Ganader%C3%ADa_en_Tizim%C3%ADn.jpg/1280px-Ganader%C3%ADa_en_Tizim%C3%ADn.jpg" alt="Ganado cebú en un potrero de Tizimín, Yucatán" hidden>
+        <div class="ayuda-3d" id="ayuda3d">👆 Toca un animal · arrastra para girar</div>
+        <div class="controles-3d">
+          <button class="chip" id="btnNoche" aria-pressed="false">🌙 Noche</button>
+          <button class="chip" id="btnAzar">🎲 Ver un animal</button>
+        </div>
+        <article class="ficha" id="ficha" hidden aria-live="polite">
+          <button class="ficha-cerrar" id="fichaCerrar" aria-label="Cerrar ficha">×</button>
+          <p class="ficha-especie" id="fEspecie"></p>
+          <p class="ficha-arete"><span>Arete</span> <b id="fArete"></b></p>
+          <dl>
+            <div><dt>Lote</dt><dd id="fLote"></dd></div>
+            <div><dt>Peso</dt><dd id="fPeso"></dd></div>
+          </dl>
+          <p class="ficha-nota" id="fNota"></p>
+          <a class="ficha-link" data-app="/demo" href="#demo">Así se ve en la app → pruébala</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ VIDEO EXPLICATIVO (lo primero al bajar) ============ -->
+    <section class="seccion video-sec" id="video">
+      <header class="titulo">
+        <p class="antetitulo revelar">En dos minutos</p>
+        <h2 class="partir">Así funciona <em>RanchoControl</em></h2>
+      </header>
+      <div class="video-marco revelar">
+        <video controls preload="metadata" playsinline poster="video/portada.jpg" aria-label="Video explicativo de RanchoControl, 2 minutos">
+          <source src="video/ranchocontrol-explicativo.mp4" type="video/mp4">
+          <track kind="captions" src="video/subtitulos.vtt" srclang="es" label="Español">
+          Tu navegador no puede reproducir el video. <a href="video/ranchocontrol-explicativo.mp4">Descárgalo aquí</a>.
+        </video>
+      </div>
+    </section>
+
+    <!-- ============ CINTA ============ -->
+    <div class="cinta" aria-hidden="true">
+      <div class="cinta-pista" id="cinta">
+        <span>🐄 Bovinos</span><span>🐑 Ovinos</span><span>🐐 Caprinos</span><span>🐖 Porcinos</span><span>🐎 Equinos</span><span>🐔 Aves</span><span>🦃 Guajolotes</span>
+        <span>🐄 Bovinos</span><span>🐑 Ovinos</span><span>🐐 Caprinos</span><span>🐖 Porcinos</span><span>🐎 Equinos</span><span>🐔 Aves</span><span>🦃 Guajolotes</span>
+      </div>
+    </div>
+
+    <!-- ============ FUNCIONES ============ -->
+    <section class="seccion" id="funciones">
+      <svg class="deco agave d-izq" aria-hidden="true" data-parallax="40"><use href="#s-agave"/></svg>
+      <svg class="deco maiz d-der" aria-hidden="true" data-parallax="-30"><use href="#s-maiz"/></svg>
+      <header class="titulo">
+        <p class="antetitulo revelar">Lo que hace RanchoControl</p>
+        <h2 class="partir">Todo tu rancho, <em>sin libretas</em> ni hojas sueltas</h2>
+        <p class="revelar">Elige una función y mira cómo se ve en el celular. Son las pantallas de la app, con datos de ejemplo.</p>
+      </header>
+
+      <div class="funciones">
+        <div class="pestanas" role="tablist" aria-label="Funciones">
+          <button class="revelar" role="tab" aria-selected="true" aria-controls="pantalla" data-p="animales"><span>🏷️</span><b>Animales y aretes</b><small>Ficha de cada animal, aretes con historial, filtros que se guardan y acciones en lote.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="pesaje"><span>⚖️</span><b>Pesaje rápido</b><small>Hecho para la manga: arete, peso, siguiente. Ganancia diaria al momento.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="sanidad"><span>💉</span><b>Sanidad y vacunas</b><small>Agenda de atrasados, hoy y próximos; dosis que se repiten y por grupo.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="lotes"><span>🌾</span><b>Lotes y potreros</b><small>Ocupación de cada potrero y carga animal por hectárea.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="clima"><span>🌦️</span><b>Clima del rancho</b><small>Pronóstico de tu municipio y registro diario de lluvia y calor.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="ventas"><span>💰</span><b>¿Vender hoy o esperar?</b><small>Compara vender hoy contra esperar 7 a 120 días, con tu peso, tu precio y tu costo.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="reportes"><span>📈</span><b>Reportes y gráficas</b><small>Nueve gráficas con filtros: pesos, partos, bajas, sanidad, ventas y gastos.</small></button>
+          <button class="revelar" role="tab" aria-selected="false" aria-controls="pantalla" data-p="equipo"><span>🤠</span><b>Equipo y varios ranchos</b><small>Dueño, encargado, vaquero y veterinario, cada quien con su permiso.</small></button>
+        </div>
+
+        <div class="telefono revelar" aria-live="polite">
+          <div class="telefono-marco">
+            <div class="telefono-isla" aria-hidden="true"></div>
+            <div class="app-barra"><span class="app-logo">🐄</span><b>Rancho San Isidro</b><span class="app-avatar">EA</span></div>
+            <div class="pantalla" id="pantalla" role="tabpanel">
+              <!-- Animales -->
+              <div class="vista activa" data-v="animales">
+                <h3>Animales <span class="pildora">41</span></h3>
+                <div class="buscador">🔍 Buscar por arete o nombre</div>
+                <div class="filtros"><span class="filtro on">Bovinos</span><span class="filtro">Hembras</span><span class="filtro">Lote: Vientres</span></div>
+                <ul class="lista">
+                  <li><span class="avatar a-rojo">🐄</span><div><b>MX-31-04572</b><small>Vaca cebú · Vientres · 452 kg</small></div><span class="etq etq-trigo">Gestante</span></li>
+                  <li><span class="avatar a-gris">🐂</span><div><b>MX-31-01988</b><small>Toro brahman · Sementales · 780 kg</small></div><span class="etq">Activo</span></li>
+                  <li><span class="avatar a-canela">🐄</span><div><b>MX-31-05110</b><small>Vaquilla · Reemplazos · 318 kg</small></div><span class="etq etq-azul">+0.82 kg/d</span></li>
+                  <li><span class="avatar a-cafe">🐄</span><div><b>MX-31-05023</b><small>Novillo · Engorda · 405 kg</small></div><span class="etq">Activo</span></li>
+                  <li><span class="avatar a-rojo">🐄</span><div><b>MX-31-03341</b><small>Vaca suiza × cebú · 498 kg</small></div><span class="etq etq-rojo">Vacuna atrasada</span></li>
+                </ul>
+              </div>
+              <!-- Pesaje -->
+              <div class="vista" data-v="pesaje">
+                <h3>Pesaje rápido</h3>
+                <p class="sub">Lote: Engorda · 12 de 28 pesados</p>
+                <div class="barra-prog"><span style="width:43%"></span></div>
+                <label class="campo">Arete<span id="areteVivo">MX-31-05023</span></label>
+                <label class="campo campo-grande">Peso (kg)<span id="pesoVivo">405</span></label>
+                <div class="resultado-peso"><b>+0.94 kg/día</b> desde el último pesaje (31 días)</div>
+                <button class="boton-app" type="button" id="btnPesar">Guardar y siguiente</button>
+              </div>
+              <!-- Sanidad -->
+              <div class="vista" data-v="sanidad">
+                <h3>Agenda de sanidad</h3>
+                <p class="grupo-t rojo">Atrasados · 1</p>
+                <ul class="lista">
+                  <li><span class="avatar a-rojo">💉</span><div><b>Vacuna triple</b><small>MX-31-03341 · hace 2 días</small></div><span class="etq etq-rojo">Aplicar</span></li>
+                </ul>
+                <p class="grupo-t">Hoy · 2</p>
+                <ul class="lista">
+                  <li><span class="avatar a-verde">🪱</span><div><b>Desparasitación</b><small>Lote Vientres · 14 animales</small></div><span class="etq">Aplicar</span></li>
+                  <li><span class="avatar a-verde">🩸</span><div><b>Vitaminas ADE</b><small>Corderos · 2.ª de 3 dosis</small></div><span class="etq">Aplicar</span></li>
+                </ul>
+                <p class="grupo-t">Próximos 7 días · 5</p>
+                <p class="nota-app">💡 Sugerencia: becerros de 3 meses sin clostridial. Confírmalo con tu veterinario.</p>
+              </div>
+              <!-- Lotes -->
+              <div class="vista" data-v="lotes">
+                <h3>Lotes y potreros</h3>
+                <div class="potrero"><div><b>Potrero El Ramonal</b><small>8 ha · Vientres</small></div><span>1.4 UA/ha</span><div class="medidor"><span style="width:70%"></span></div></div>
+                <div class="potrero"><div><b>Potrero La Ceiba</b><small>12 ha · Engorda</small></div><span>0.9 UA/ha</span><div class="medidor"><span style="width:45%"></span></div></div>
+                <div class="potrero alerta"><div><b>Potrero Chakté</b><small>4 ha · Ovinos</small></div><span>2.1 UA/ha</span><div class="medidor"><span style="width:100%"></span></div></div>
+                <div class="potrero libre"><div><b>Potrero Sak Lu'um</b><small>10 ha · en descanso</small></div><span>Libre</span><div class="medidor"><span style="width:0"></span></div></div>
+              </div>
+              <!-- Clima -->
+              <div class="vista" data-v="clima">
+                <h3>Clima · Tizimín</h3>
+                <div class="clima-hoy"><span class="clima-icono">⛅</span><div><b>33°</b><small>Sensación 38° · Humedad 72 %</small></div></div>
+                <div class="pronostico">
+                  <div><small>Mié</small>🌤️<b>34°</b></div><div><small>Jue</small>🌧️<b>29°</b></div><div><small>Vie</small>⛈️<b>28°</b></div><div><small>Sáb</small>☀️<b>35°</b></div><div><small>Dom</small>☀️<b>36°</b></div>
+                </div>
+                <p class="nota-app aviso">🥵 Calor fuerte el fin de semana: revisa sombra y agua en los bebederos.</p>
+                <p class="grupo-t">Lluvia registrada en el rancho</p>
+                <div class="barras"><span style="height:20%"></span><span style="height:55%"></span><span style="height:10%"></span><span style="height:80%"></span><span style="height:35%"></span><span style="height:65%"></span><span style="height:15%"></span></div>
+              </div>
+              <!-- Ventas -->
+              <div class="vista" data-v="ventas">
+                <h3>¿Vender hoy o esperar?</h3>
+                <div class="venta">
+                  <b>MX-31-05023 · Novillo</b><small class="sub" style="display:block">405 kg · +0.94 kg/día · precio de tu municipio</small>
+                  <div class="venta-cifras">
+                    <div><small>Vender hoy</small><b>$18,630</b></div>
+                    <div class="gana"><small>Esperar 28 días</small><b>$19,410</b></div>
+                  </div>
+                </div>
+                <p class="venta-veredicto">⏳ Conviene esperar 4 semanas</p>
+                <p class="sub">Gana más kilo de lo que cuesta mantenerlo. Confiable: tiene 3 pesajes recientes.</p>
+                <div class="venta">
+                  <b>MX-31-04410 · Novillo</b><small class="sub" style="display:block">492 kg · ya en su peso de venta</small>
+                  <p class="venta-veredicto" style="margin:6px 0 0">💰 Vender hoy</p>
+                </div>
+              </div>
+              <!-- Reportes -->
+              <div class="vista" data-v="reportes">
+                <h3>Reportes</h3>
+                <div class="filtros"><span class="filtro on">12 meses</span><span class="filtro">Bovinos</span><span class="filtro">Engorda</span></div>
+                <p class="grupo-t">Peso promedio del lote</p>
+                <svg class="grafica-linea" viewBox="0 0 260 110" preserveAspectRatio="none" aria-hidden="true">
+                  <path class="ref" d="M5 95 L60 82 L115 68 L170 55 L225 43 L255 37"/>
+                  <path class="trazo" d="M5 98 L40 90 L75 80 L110 66 L145 58 L180 45 L215 33 L255 22"/>
+                </svg>
+                <div class="leyenda-mini"><span><i></i>Tu lote</span><span class="r"><i></i>Referencia</span></div>
+                <p class="grupo-t">Partos por mes</p>
+                <div class="barras verdes"><span style="height:30%"></span><span style="height:50%"></span><span style="height:85%"></span><span style="height:60%"></span><span style="height:40%"></span><span style="height:70%"></span><span style="height:25%"></span></div>
+              </div>
+              <!-- Equipo -->
+              <div class="vista" data-v="equipo">
+                <h3>Equipo del rancho</h3>
+                <ul class="lista">
+                  <li><span class="avatar a-verde">👑</span><div><b>Dueño</b><small>Todo, incluidos pagos y datos</small></div></li>
+                  <li><span class="avatar a-canela">📋</span><div><b>Administrador</b><small>Todo menos la cuenta del rancho</small></div></li>
+                  <li><span class="avatar a-cafe">🤠</span><div><b>Vaquero</b><small>Captura pesajes, tratamientos y clima</small></div></li>
+                  <li><span class="avatar a-azul">🩺</span><div><b>Veterinario</b><small>Programa tratamientos y ve reportes</small></div></li>
+                </ul>
+                <p class="nota-app">📲 Invita por WhatsApp con un enlace. Cada rancho guarda su logo, colores y módulos.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <ul class="extras">
+        <li class="revelar"><b>📦 Trabajo en lote</b> mueve, pesa o trata a varios a la vez; importa y exporta en CSV</li>
+        <li class="revelar"><b>📝 Notas rápidas</b> post-it de pendientes, del rancho o solo para ti</li>
+        <li class="revelar"><b>📏 Se adapta a tu tamaño</b> menú corto si tienes pocos animales; ágil con miles</li>
+        <li class="revelar"><b>🎨 Con tu marca</b> logo, colores, módulos y campos propios</li>
+        <li class="revelar"><b>📤 Tus datos son tuyos</b> exporta todo cuando quieras</li>
+        <li class="revelar"><b>🧾 Bitácora</b> quién cambió qué y cuándo</li>
+        <li class="revelar"><b>🔒 Historial que no se borra</b> los eventos se anulan, no se sobrescriben</li>
+        <li class="revelar"><b>🎵 Música del rancho</b> 12 temas tranquilos, si la quieres prendida</li>
+      </ul>
+    </section>
+
+    <!-- ============ GRANJA 3D ============ -->
+    <section class="seccion alterna" id="granja">
+      <header class="titulo">
+        <p class="antetitulo revelar">Dos formas de ver tu rancho</p>
+        <h2 class="partir">En tablas para trabajar, <em>en 3D</em> para disfrutarlo</h2>
+        <p class="revelar">Los mismos datos, dos vistas. Cambias con un botón y todo lo que registras en una aparece en la otra.</p>
+      </header>
+
+      <div class="modos">
+        <article class="modo tarjeta revelar">
+          <span class="modo-icono">📋</span>
+          <h3>Modo avanzado</h3>
+          <p>Rápido y al grano, para el día a día y para la computadora de la oficina.</p>
+          <ul>
+            <li>Listas con búsqueda, filtros y columnas a tu gusto</li>
+            <li>Acciones en lote e importación desde CSV</li>
+            <li>Reportes con 9 gráficas y filtros</li>
+            <li>Tutorial guiado y «Primeros pasos» palomeados</li>
+            <li>Probado con ranchos de casi 3,000 animales</li>
+          </ul>
+        </article>
+        <article class="modo modo-granja tarjeta revelar">
+          <div class="escenita" id="escenita" aria-hidden="true">
+            <span class="luna"></span>
+            <span class="animalito" style="left:12%">🐄</span>
+            <span class="animalito" style="left:34%">🐑</span>
+            <span class="animalito" style="left:56%">🐐</span>
+            <span class="animalito" style="left:76%">🐔</span>
+          </div>
+          <h3>Mi granja 3D</h3>
+          <p>Cada animal real de tu rancho es un avatar en una isla yucateca: albarradas, casa maya, papalote y ceibas.</p>
+          <ul>
+            <li>Un corral por lote; arrastras animales entre corrales</li>
+            <li>Clima real de tu municipio, día y noche con la luna real</li>
+            <li>Insignias: 🤰 gestante, 💉 dosis, 💰 listo para venta</li>
+            <li>Cementerio de bajas: «¿de qué se mueren?»</li>
+            <li>Notas post-it y gráficas dentro del 3D</li>
+            <li>Avatares que pintas con pincel, como quieras</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="personajes">
+        <article class="personaje tarjeta revelar">
+          <header><span class="cara">🛒</span><div><h3>Don Chucho</h3><small>La tienda</small></div></header>
+          <p class="bocadillo" data-consejos="Pese antes de vender, mi estimado: el que sabe cuánto pesa su animal no se deja regatear.|Pregunte precio con dos o tres compradores antes de cerrar, ya ve. El primero no siempre es el mejor.|El animal flaco se vende barato, mi estimado. Mejor termínelo bien y véndalo en su punto.">Pese antes de vender, mi estimado: el que sabe cuánto pesa su animal no se deja regatear.</p>
+        </article>
+        <article class="personaje tarjeta revelar">
+          <header><span class="cara">🩺</span><div><h3>Dra. Itzel</h3><small>La veterinaria</small></div></header>
+          <p class="bocadillo" data-consejos="Agua limpia y sombra todo el día: con eso se evitan la mitad de los males en tierra caliente.|Los animales nuevos, aparte unas semanas antes de juntarlos. Así no le meten enfermedades al rebaño.|Vacunas y desparasitantes, con el calendario que le arme su veterinario. Yo no receto a ojo y usted tampoco, ¿eh?">Agua limpia y sombra todo el día: con eso se evitan la mitad de los males en tierra caliente.</p>
+        </article>
+        <article class="personaje tarjeta revelar">
+          <header><span class="cara">📋</span><div><h3>Lupita</h3><small>La oficina</small></div></header>
+          <p class="bocadillo" data-consejos="Anote cada gasto el mismo día, ya ve; al otro día ya no se acuerda uno.|Cada parto, cada muerte y cada venta, anotados. Sin registros, el rancho camina a ciegas.|Pregunte por el seguro ganadero, ya ve. Un huracán o una sequía sin seguro pega doble.">Anote cada gasto el mismo día, ya ve; al otro día ya no se acuerda uno.</p>
+        </article>
+        <article class="personaje tarjeta revelar">
+          <header><span class="cara">🤠</span><div><h3>Don Beto</h3><small>El encargado</small></div></header>
+          <p class="bocadillo" data-consejos="Rote los potreros, patrón: si el pasto descansa, rebrota mejor y se le corta el ciclo a la garrapata.|Sal mineral siempre a la mano, patrón, en comedero techado para que no se lave con la lluvia.|De junio a noviembre es temporada de huracanes, patrón. Tenga ubicado un lugar alto y seguro para mover a los animales.">Rote los potreros, patrón: si el pasto descansa, rebrota mejor y se le corta el ciclo a la garrapata.</p>
+        </article>
+      </div>
+
+      <div class="juego tarjeta revelar" id="juego">
+        <div class="juego-nivel" id="juegoNivel" style="--p:11"><div><span>Nivel</span><b id="juegoNum">11</b></div></div>
+        <div>
+          <h3>🎮 Modo juego: del nivel 1 al 100</h3>
+          <p>Los puntos salen del estado real del rancho: animales pesados, vacunas al día, crías vivas, ventas y constancia al registrar. Las muertes y las dosis atrasadas restan. El dueño decide quién lo ve.</p>
+          <div class="juego-ejemplos" role="group" aria-label="Ejemplos de nivel">
+            <button type="button" data-nivel="11" aria-pressed="true">Demo · 41 animales</button>
+            <button type="button" data-nivel="78" aria-pressed="false">Rancho de 2,967 animales</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="acciones centro revelar">
+        <a class="boton boton-trigo boton-grande" data-app="/demo" href="#demo">Entrar a la granja del demo <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <!-- ============ SIN SEÑAL ============ -->
+    <section class="seccion">
+      <div class="sinsenal">
+        <div>
+          <p class="antetitulo revelar">Sin conexión</p>
+          <h2 class="partir">¿En la manga no hay señal? <em>Sigue capturando.</em></h2>
+          <p class="revelar">Instálala en el celular como una app. Pesajes, dosis aplicadas, clima y movimientos se guardan en el teléfono y se suben solos cuando vuelve la señal. También abre sin internet.</p>
+        </div>
+        <div class="cola tarjeta revelar" id="cola">
+          <div class="cola-cabeza"><span class="senal" id="senal"><i></i><i></i><i></i><i></i></span><span class="cola-estado" id="colaEstado">Sin señal · 0 guardados</span></div>
+          <ul>
+            <li><span>⚖️</span><span>Pesaje · MX-31-05023 · 405 kg</span><span>En el celular</span></li>
+            <li><span>💉</span><span>Desparasitación · 14 animales</span><span>En el celular</span></li>
+            <li><span>🌧️</span><span>Lluvia · 18 mm</span><span>En el celular</span></li>
+            <li><span>🔀</span><span>3 vaquillas a Potrero La Ceiba</span><span>En el celular</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ REGIÓN ============ -->
+    <section class="region" id="region">
+      <div class="region-fondo" data-parallax="60" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Plant%C3%ADo_de_henequ%C3%A9n_en_las_cercan%C3%ADas_de_Ake%2C_Yucat%C3%A1n%2C_M%C3%A9xico.jpg/1280px-Plant%C3%ADo_de_henequ%C3%A9n_en_las_cercan%C3%ADas_de_Ake%2C_Yucat%C3%A1n%2C_M%C3%A9xico.jpg')"></div>
+      <div class="region-texto">
+        <p class="antetitulo claro revelar">Nació en el campo yucateco</p>
+        <h2 class="partir">Pensado para el calor, la laja y el temporal</h2>
+        <p class="revelar">RanchoControl empezó en ranchos de Yucatán. Trae los 106 municipios y sus distritos de desarrollo rural, precios de referencia del SIAP, clima de tu municipio y especies de aquí: cebú y sus cruzas, pelibuey, cabras, cerdos, caballos, gallinas y guajolotes. Hasta los consejos de la granja 3D hablan de nortes, secas y huracanes.</p>
+      </div>
+      <div class="galeria">
+        <figure class="foto revelar"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Ganader%C3%ADa_en_Tizim%C3%ADn.jpg/1280px-Ganader%C3%ADa_en_Tizim%C3%ADn.jpg" alt="Ganado cebú pastando detrás de una cerca en Tizimín"><figcaption>Tizimín, la capital ganadera</figcaption></figure>
+        <figure class="foto revelar"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c0/Cow_portrait%2C_Bal%C3%A1ncan%2C_Tabasco%2C_Mexico.jpg/1280px-Cow_portrait%2C_Bal%C3%A1ncan%2C_Tabasco%2C_Mexico.jpg" alt="Vaca cebú roja con arete amarillo en la oreja"><figcaption>Cada arete, con su historial</figcaption></figure>
+        <figure class="foto revelar"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Hacienda_San_Lorenzo_Oxman%2C_Yucatan.jpg/1280px-Hacienda_San_Lorenzo_Oxman%2C_Yucatan.jpg" alt="Casa principal amarilla de la Hacienda San Lorenzo Oxman"><figcaption>De la hacienda al rancho familiar</figcaption></figure>
+        <figure class="foto revelar"><img loading="lazy" src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Vaqueria_en_Acanceh%2C_Yucat%C3%A1n_4.jpg/1280px-Vaqueria_en_Acanceh%2C_Yucat%C3%A1n_4.jpg" alt="Vaquería tradicional en Acanceh con bailadores en terno"><figcaption>Vaquería en Acanceh: tradición ganadera</figcaption></figure>
+      </div>
+    </section>
+
+    <!-- ============ BASE GANADERA DE YUCATÁN ============ -->
+    <section class="seccion yucatan" id="yucatan">
+      <header class="titulo">
+        <p class="antetitulo revelar">Base ganadera de Yucatán</p>
+        <h2 class="partir">Cada rancho suma. <em>Todo Yucatán</em> gana.</h2>
+        <p class="revelar">Estamos construyendo la primera base de datos ganadera central del estado: lo que registran los ranchos, sin nombres ni ubicaciones, junto por municipio, distrito y estado. Para que cada ganadero sepa cómo va contra su zona, y para que asociaciones y dependencias decidan con números reales.</p>
+      </header>
+
+      <div class="yuc-cuerpo">
+        <div class="mapa-caja tarjeta revelar">
+          <svg class="mapa" id="mapa" role="img" aria-label="Mapa de los 106 municipios de Yucatán, coloreados por distrito de desarrollo rural, conectados a la base central en Mérida"></svg>
+          <p class="mapa-dato" id="mapaDato" aria-live="polite">Toca un municipio</p>
+          <div class="distritos" id="distritos">
+            <div style="--c:#6fa85f"><b data-cuenta="60">60</b>Mérida</div>
+            <div style="--c:#d4a73a"><b data-cuenta="18">18</b>Ticul</div>
+            <div style="--c:#6aa7c8"><b data-cuenta="13">13</b>Tizimín</div>
+            <div style="--c:#b08a62"><b data-cuenta="15">15</b>Valladolid</div>
+          </div>
+        </div>
+        <div class="yuc-texto">
+          <h3 class="revelar">¿Qué le da a cada quien?</h3>
+          <p class="revelar">Mientras más ranchos participan, más fina es la foto. Nadie ve los datos de otro rancho: solo promedios de grupos.</p>
+          <ul class="beneficios">
+            <li class="tarjeta revelar"><span>🤠</span><div><b>Al ganadero</b><p>«Tu hato contra tu zona»: cuánto debería pesar un becerro de tu raza y edad en tu distrito, y el precio real al que se vende, no solo el de referencia.</p></div></li>
+            <li class="tarjeta revelar"><span>🤝</span><div><b>A asociaciones y dependencias</b><p>Inventario por especie y raza, partos, mortalidad por causa, uso sanitario, ventas, costos y clima, por municipio y por mes.</p></div></li>
+            <li class="tarjeta revelar"><span>🔬</span><div><b>A técnicos e investigadores</b><p>Curvas de crecimiento, tasas de mortalidad y cumplimiento de vacunas para prevenir antes de que pegue un brote.</p></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tuberia" id="tuberia">
+        <svg class="tuberia-svg" viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 20 H1000"/>
+          <path class="flujo" id="tuboFlujo" d="M0 20 H1000"/>
+          <circle r="6"/><circle r="6"/><circle r="6"/>
+        </svg>
+        <ol class="pasos-datos">
+          <li class="revelar"><div class="burbuja">🏡</div><b>Tu rancho registra</b><p>Pesajes, partos, bajas, vacunas, ventas, gastos y clima, como siempre.</p></li>
+          <li class="revelar"><div class="burbuja">🕶️</div><b>Se quita lo que te identifica</b><p>Sin nombre, sin arete, sin coordenadas, sin dueño. Tus productos propios salen como «producto propio».</p></li>
+          <li class="revelar"><div class="burbuja">🧺</div><b>Se agrupa con al menos 5 ranchos</b><p>Por mes, municipio, distrito y estado. Si un grupo tiene menos de 5 ranchos, no aparece.</p></li>
+          <li class="revelar"><div class="burbuja">🗺️</div><b>Base de Yucatán</b><p>Estadísticas que sirven a todos, sin exponer a nadie.</p></li>
+        </ol>
+      </div>
+
+      <div class="vistas-datos">
+        <div class="tarjeta revelar"><b>⚖️ Pesos por mes</b><small>Por especie, raza, sexo y edad</small></div>
+        <div class="tarjeta revelar"><b>🍼 Nacimientos</b><small>Partos, crías vivas y camada promedio</small></div>
+        <div class="tarjeta revelar"><b>🕊️ Bajas</b><small>Ventas y muertes por causa</small></div>
+        <div class="tarjeta revelar"><b>💉 Sanidad</b><small>Tratamientos aplicados u omitidos</small></div>
+        <div class="tarjeta revelar"><b>💲 Ventas, producción y gastos</b><small>Para precios y costos reales</small></div>
+        <div class="tarjeta revelar"><b>🌦️ Clima e inventario</b><small>Lluvia, calor y foto actual del hato</small></div>
+      </div>
+
+      <div class="reglas">
+        <div class="revelar"><b>k ≥ 5</b><small>Ningún dato sale de un grupo con menos de 5 ranchos</small></div>
+        <div class="revelar"><b>0</b><small>Nombres, aretes, direcciones o coordenadas en la base</small></div>
+        <div class="revelar"><b>Tu «sí»</b><small>El uso comercial va apagado hasta que tú lo enciendes</small></div>
+        <div class="revelar"><b>Al instante</b><small>Si cambias de opinión en Ajustes, la base lo respeta en el momento</small></div>
+      </div>
+
+      <p class="honesto revelar">Cómo va: <b>la base y sus reglas de privacidad ya están construidas</b> en la app, junto con el mapa de Yucatán y los precios SIAP de los 106 municipios. Los resultados útiles empiezan cuando haya unos 20 ranchos por distrito. Si eres asociación, técnico o ganadero y quieres sumarte desde el principio, platiquemos.</p>
+      <div class="acciones centro revelar">
+        <a class="boton boton-trigo boton-grande" data-app="/contacto" href="#demo">Quiero sumar mi rancho o mi asociación</a>
+      </div>
+    </section>
+
+    <!-- ============ CÓMO FUNCIONA ============ -->
+    <section class="seccion">
+      <span class="deco gallina-paseo bicho" data-dice="¡Cocorocó!" aria-hidden="true"><svg><use href="#s-gallina"/></svg></span>
+      <header class="titulo">
+        <p class="antetitulo revelar">Empieza hoy</p>
+        <h2 class="partir">De la libreta al celular en <em>tres pasos</em></h2>
+      </header>
+      <ol class="pasos">
+        <li class="tarjeta revelar"><span class="paso-num">1</span><h3>Crea tu cuenta</h3><p>Pon el nombre de tu rancho, tu municipio y qué especies crías. 30 días gratis, sin tarjeta.</p></li>
+        <li class="tarjeta revelar"><span class="paso-num">2</span><h3>Registra a tus animales</h3><p>Uno por uno o de golpe con un archivo. Invita a tu vaquero y a tu veterinario para que capturen desde la manga.</p></li>
+        <li class="tarjeta revelar"><span class="paso-num">3</span><h3>Decide con datos</h3><p>Quién gana peso, qué vacunas tocan, cómo están tus potreros, qué día llovió y cuándo conviene vender.</p></li>
+      </ol>
+      <div class="huellas" aria-hidden="true"><svg><use href="#s-huella"/></svg><svg><use href="#s-huella"/></svg><svg><use href="#s-huella"/></svg><svg><use href="#s-huella"/></svg><svg><use href="#s-huella"/></svg></div>
+    </section>
+
+    <!-- ============ PARA QUIÉN ============ -->
+    <section class="seccion alterna" id="usos">
+      <svg class="deco agave d-der chica" aria-hidden="true" data-parallax="30"><use href="#s-agave"/></svg>
+      <header class="titulo">
+        <p class="antetitulo revelar">Usos</p>
+        <h2 class="partir">Para quien vive del ganado</h2>
+      </header>
+      <div class="usos">
+        <article class="uso tarjeta revelar"><span class="uso-icono">🏡</span><h3>Rancho familiar</h3><p>Pie de cría, partos y vacunas sin depender de la memoria de nadie. Lo captura el hijo, lo ve el papá, y si quiere, en 3D.</p></article>
+        <article class="uso tarjeta revelar"><span class="uso-icono">⚖️</span><h3>Engorda</h3><p>Pesajes en la manga, ganancia diaria por animal y por lote, y la cuenta de si conviene vender hoy o esperar.</p></article>
+        <article class="uso tarjeta revelar"><span class="uso-icono">🩺</span><h3>Veterinarios y técnicos</h3><p>Atiende varios ranchos con un solo usuario: programa tratamientos y revisa el historial de cada animal.</p></article>
+        <article class="uso tarjeta revelar"><span class="uso-icono">🐑</span><h3>Ovinos y caprinos</h3><p>Pelibuey, katahdin o cabras: corderos, destetes y sanidad por grupo, con aretes que se reutilizan bien.</p></article>
+        <article class="uso tarjeta revelar"><span class="uso-icono">🏢</span><h3>Ranchos grandes</h3><p>Hasta 5 ranchos en una cuenta, probada con miles de animales, cada rancho aislado con su equipo y sus permisos.</p></article>
+        <article class="uso tarjeta revelar"><span class="uso-icono">🤝</span><h3>Asociaciones ganaderas</h3><p>Estadísticas de tus socios por municipio y distrito con la base de Yucatán, sin exponer a ninguno.</p></article>
+      </div>
+    </section>
+
+    <!-- ============ CALCULADORA ============ -->
+    <section class="seccion" id="calculadora">
+      <div class="calc revelar">
+        <div class="calc-texto">
+          <p class="antetitulo">Pruébalo aquí mismo</p>
+          <h2>¿Cuánta carga aguanta tu potrero?</h2>
+          <p>RanchoControl calcula la carga animal de cada potrero con tus pesajes. Mueve los controles y mira el cálculo.</p>
+          <p class="letra-chica">Una unidad animal (UA) = 450 kg de peso vivo. Es orientativo: lo que aguanta un potrero depende del pasto, la temporada y el manejo. Confírmalo con tu técnico.</p>
+        </div>
+        <form class="calc-form" id="calc" onsubmit="return false">
+          <label>Cabezas en el potrero <output id="oCabezas">40</output><input type="range" id="cabezas" min="1" max="300" value="40"></label>
+          <label>Peso promedio (kg) <output id="oPeso">380</output><input type="range" id="pesoProm" min="20" max="800" step="5" value="380"></label>
+          <label>Hectáreas <output id="oHa">25</output><input type="range" id="hectareas" min="1" max="200" value="25"></label>
+          <div class="calc-resultado" id="calcRes">
+            <div class="manometro" aria-hidden="true"><span id="aguja"></span></div>
+            <p><b id="rUa">1.35</b> UA/ha</p>
+            <p id="rTexto" class="r-texto"></p>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ PLANES ============ -->
+    <section class="seccion alterna planes-sec" id="planes">
+      <svg class="deco vaca-camina" id="vaca" aria-hidden="true"><use href="#s-vaca"/></svg>
+      <header class="titulo">
+        <p class="antetitulo revelar">Planes</p>
+        <h2 class="partir">Precios claros, <em>en pesos</em> y con IVA</h2>
+        <div class="ciclo revelar" role="group" aria-label="Forma de pago">
+          <button class="on" data-ciclo="mes" aria-pressed="true">Mensual</button>
+          <button data-ciclo="anio" aria-pressed="false">Anual <span class="ahorro">2 meses gratis</span></button>
+        </div>
+      </header>
+      <div class="planes">
+        <article class="plan tarjeta revelar">
+          <h3>Prueba</h3><p class="precio"><b>$0</b><span>30 días</span></p>
+          <ul><li>Todas las funciones</li><li>Hasta 10 usuarios</li><li>Hasta 3,000 animales</li><li>Sin tarjeta</li></ul>
+          <a class="boton boton-hueco" data-app="/registro" href="#demo">Empezar gratis</a>
+        </article>
+        <article class="plan tarjeta revelar">
+          <h3>Básico</h3><p class="precio"><b data-mes="$299" data-anio="$2,990">$299</b><span data-mes="al mes" data-anio="al año">al mes</span></p>
+          <ul><li>1 rancho</li><li>3 usuarios</li><li>Hasta 300 animales</li><li>Ideal para el rancho familiar</li></ul>
+          <a class="boton boton-hueco" data-app="/registro" href="#demo">Elegir Básico</a>
+        </article>
+        <article class="plan destacado tarjeta revelar">
+          <span class="cinta-plan">El más elegido</span>
+          <h3>Profesional</h3><p class="precio"><b data-mes="$699" data-anio="$6,990">$699</b><span data-mes="al mes" data-anio="al año">al mes</span></p>
+          <ul><li>1 rancho</li><li>10 usuarios</li><li>Hasta 3,000 animales</li><li>Reportes y exportación</li></ul>
+          <a class="boton boton-trigo" data-app="/registro" href="#demo">Elegir Profesional</a>
+        </article>
+        <article class="plan tarjeta revelar">
+          <h3>Ganadería</h3><p class="precio"><b data-mes="$1,499" data-anio="$14,990">$1,499</b><span data-mes="al mes" data-anio="al año">al mes</span></p>
+          <ul><li>Hasta 5 ranchos</li><li>Usuarios ilimitados</li><li>Animales ilimitados</li><li>Soporte prioritario</li></ul>
+          <a class="boton boton-hueco" data-app="/registro" href="#demo">Elegir Ganadería</a>
+        </article>
+      </div>
+      <p class="nota-planes revelar">Precios de lanzamiento en MXN con IVA incluido. Todos incluyen la granja 3D y el modo sin conexión. Cambia de plan o cancela cuando quieras.</p>
+    </section>
+
+    <!-- ============ A MEDIDA / SISTEMAS CERRADOS ============ -->
+    <section class="medida" id="medida">
+      <div class="medida-fondo" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Hacienda_San_Lorenzo_Oxman%2C_Yucatan.jpg/1280px-Hacienda_San_Lorenzo_Oxman%2C_Yucatan.jpg')" aria-hidden="true"></div>
+      <header class="titulo">
+        <p class="antetitulo claro revelar">Para operaciones grandes</p>
+        <h2 class="partir">¿Necesitas algo más? Lo hacemos <em>a tu medida</em></h2>
+        <p class="revelar">Además de la app en línea, ofrecemos tres caminos para empresas, asociaciones y dependencias.</p>
+      </header>
+      <div class="medida-tarjetas">
+        <article class="tarjeta-medida revelar">
+          <span class="tm-icono">🔐</span>
+          <h3>Sistema cerrado</h3>
+          <p class="tm-sub">RanchoControl instalado en tus propios servidores</p>
+          <ul>
+            <li>Tus datos <b>no salen de tu red</b></li>
+            <li>Funciona aunque el internet sea malo o no haya</li>
+            <li>Un rancho grande o varios ranchos de tu empresa</li>
+            <li>Respaldos en tu disco o NAS, con pruebas de restauración</li>
+            <li>Licencia en lugar de mensualidad por rancho</li>
+          </ul>
+        </article>
+        <article class="tarjeta-medida revelar">
+          <span class="tm-icono">🛠️</span>
+          <h3>Desarrollo a medida</h3>
+          <p class="tm-sub">Módulos e integraciones para tu operación</p>
+          <ul>
+            <li>Lecherías, engordas, corrales de acopio y rastros</li>
+            <li>Conexión con básculas, lectores de arete y tus sistemas</li>
+            <li>Tu marca, tus campos y tus flujos de trabajo</li>
+            <li>Acompañamiento, capacitación y soporte</li>
+          </ul>
+        </article>
+        <article class="tarjeta-medida revelar">
+          <span class="tm-icono">🗺️</span>
+          <h3>Tableros regionales</h3>
+          <p class="tm-sub">Sobre la base ganadera de Yucatán</p>
+          <ul>
+            <li>Mapa por municipio y distrito de desarrollo rural</li>
+            <li>Precio real contra precio SIAP</li>
+            <li>Mortalidad, partos y sanidad por zona y por mes</li>
+            <li>Con las mismas reglas: anónimo y mínimo 5 ranchos</li>
+          </ul>
+        </article>
+      </div>
+      <ol class="proceso">
+        <li class="revelar"><b>Platicamos</b> de tu operación</li>
+        <li class="revelar"><b>Proponemos</b> alcance y costo</li>
+        <li class="revelar"><b>Construimos</b> y probamos contigo</li>
+        <li class="revelar"><b>Instalamos</b> y capacitamos</li>
+      </ol>
+      <div class="acciones centro revelar">
+        <a class="boton boton-trigo boton-grande" data-app="/contacto" href="#demo">Cotizar un sistema a medida</a>
+        <a class="boton boton-claro boton-grande wa" data-wa="Hola, me interesa un sistema a medida de RanchoControl" href="#demo" hidden>WhatsApp</a>
+      </div>
+    </section>
+
+    <!-- ============ PRIVACIDAD ============ -->
+    <section class="seccion">
+      <div class="privacidad revelar">
+        <div class="candado" aria-hidden="true">🛡️</div>
+        <div>
+          <p class="antetitulo">Tus datos, protegidos</p>
+          <h2>Lo de tu rancho se queda en tu rancho</h2>
+          <ul class="garantias">
+            <li><b>Cada rancho está aislado.</b> Otro usuario no puede ver, cambiar ni borrar tus animales; lo comprobamos con pruebas automáticas.</li>
+            <li><b>Tu nombre va aparte.</b> Los datos personales se guardan separados de los productivos.</li>
+            <li><b>Tú decides.</b> A la base de Yucatán solo llegan grupos de al menos 5 ranchos, y el uso comercial necesita tu «sí» explícito.</li>
+            <li><b>Te lo llevas.</b> Exporta toda tu información cuando quieras.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PREGUNTAS ============ -->
+    <section class="seccion alterna" id="preguntas">
+      <span class="deco borrego-salta bicho" data-dice="¡Beee!" aria-hidden="true"><svg><use href="#s-borrego"/></svg></span>
+      <header class="titulo"><p class="antetitulo revelar">Preguntas frecuentes</p><h2 class="partir">Lo que nos preguntan los ganaderos</h2></header>
+      <div class="preguntas">
+        <details class="revelar"><summary>¿Necesito instalar algo?</summary><p>No. Se abre desde el navegador del celular, la tableta o la computadora. Si la agregas a la pantalla de inicio, queda como una app y abre aunque no haya internet.</p></details>
+        <details class="revelar"><summary>¿Funciona sin internet?</summary><p>Sí, para lo del día a día: pesajes, dosis aplicadas, clima y movimientos se guardan en el celular y se suben solos cuando vuelve la señal. Si tu rancho nunca tiene internet, pregúntanos por el sistema cerrado instalado en tu red.</p></details>
+        <details class="revelar"><summary>¿Qué incluye el demo?</summary><p>Un rancho de ejemplo con 41 animales, lotes, potreros, pesajes, clima y tratamientos, en tablas y en la granja 3D. Entras sin registrarte, con un tutorial que te guía, y puedes mover todo lo que quieras; se borra solo.</p></details>
+        <details class="revelar"><summary>¿Qué es la granja 3D? ¿Necesito una computadora potente?</summary><p>Es otra forma de ver tu rancho: cada animal es un avatar en su corral, con clima, día y noche y cuatro personajes que te dan consejos. Funciona en el navegador del celular; con ranchos muy grandes se ajusta el detalle para que no se trabe.</p></details>
+        <details class="revelar"><summary>¿Qué es la base ganadera de Yucatán? ¿Venden mis datos?</summary><p>Es la suma anónima de lo que registran los ranchos, en grupos de al menos 5, por municipio, distrito y estado. Nadie ve tu rancho. Las estadísticas internas vienen activadas y puedes apagarlas; el uso comercial está apagado hasta que tú lo enciendes en Ajustes › Datos y privacidad.</p></details>
+        <details class="revelar"><summary>¿Qué especies puedo manejar?</summary><p>Bovinos, ovinos, caprinos, porcinos, equinos, aves y guajolotes. Activas solo las que crías.</p></details>
+        <details class="revelar"><summary>¿Puede usarla mi vaquero?</summary><p>Sí. Lo invitas con un enlace por WhatsApp y le das el papel de vaquero: captura pesajes, tratamientos y clima, pero no ve pagos ni ajustes.</p></details>
+        <details class="revelar"><summary>Ya llevo mis animales en Excel o en otra app. ¿Los paso?</summary><p>Sí. Puedes importar un archivo CSV con vista previa antes de guardar. Si vienes de Ranchito, nosotros te pasamos tus animales.</p></details>
+        <details class="revelar"><summary>¿Las sugerencias de sanidad sustituyen al veterinario?</summary><p>No. Son recordatorios orientativos por edad y etapa. Las dosis y los tratamientos los decide tu veterinario.</p></details>
+        <details class="revelar"><summary>¿Cómo pago?</summary><p>Mensual o anual (el anual te regala 2 meses). Puedes cambiar de plan o cancelar cuando quieras.</p></details>
+      </div>
+    </section>
+
+    <!-- ============ DEMO FINAL ============ -->
+    <section class="final" id="demo">
+      <div class="final-fondo" style="background-image:url('https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Ganader%C3%ADa_en_Tizim%C3%ADn.jpg/1280px-Ganader%C3%ADa_en_Tizim%C3%ADn.jpg')" aria-hidden="true"></div>
+      <div class="final-caja">
+        <h2 class="partir">Entra al rancho de prueba <em>en 5 segundos</em></h2>
+        <p class="revelar">Sin correo, sin contraseña, sin tarjeta. Un clic y estás dentro de un rancho con 41 animales, en tablas y en 3D.</p>
+        <div class="acciones centro revelar">
+          <a class="boton boton-trigo boton-grande brillo" id="btnFinal" data-app="/demo" href="#demo">Probar el demo ahora <span aria-hidden="true">→</span></a>
+          <a class="boton boton-claro boton-grande" data-app="/contacto" href="#demo">Hablar con nosotros</a>
+          <a class="boton boton-claro boton-grande wa" data-wa="Hola, quiero saber más de RanchoControl" href="#demo" hidden>WhatsApp</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-cerca" aria-hidden="true"></div>
+    <div class="pie-contenido">
+      <div>
+        <a class="marca" href="#inicio"><span class="marca-icono" aria-hidden="true">🐄</span><span>Rancho<b>Control</b></span></a>
+        <p>Software ganadero hecho en Sucilá, Yucatán.</p>
+      </div>
+      <nav aria-label="Enlaces">
+        <a data-app="/demo" href="#demo">Demo</a>
+        <a data-app="/entrar" href="#demo">Entrar</a>
+        <a data-app="/contacto" href="#demo">Contacto</a>
+        <a data-app="/terminos" href="#demo">Términos</a>
+        <a data-app="/privacidad" href="#demo">Privacidad</a>
+      </nav>
+    </div>
+    <details class="creditos">
+      <summary>Créditos</summary>
+      <p>Fotos de Wikimedia Commons:
+        <a href="https://commons.wikimedia.org/wiki/File:Ganader%C3%ADa_en_Tizim%C3%ADn.jpg">Ganadería en Tizimín</a>, Addicted04, CC BY-SA 4.0 ·
+        <a href="https://commons.wikimedia.org/wiki/File:Cow_portrait,_Bal%C3%A1ncan,_Tabasco,_Mexico.jpg">Cow portrait, Balancán</a>, Cvmontuy, CC BY-SA 4.0 ·
+        <a href="https://commons.wikimedia.org/wiki/File:Plant%C3%ADo_de_henequ%C3%A9n_en_las_cercan%C3%ADas_de_Ake,_Yucat%C3%A1n,_M%C3%A9xico.jpg">Plantío de henequén cerca de Aké</a>, ZuyuaT, CC BY-SA 4.0 ·
+        <a href="https://commons.wikimedia.org/wiki/File:Hacienda_San_Lorenzo_Oxman,_Yucatan.jpg">Hacienda San Lorenzo Oxman</a>, Bernard Dupont, CC BY-SA 2.0 ·
+        <a href="https://commons.wikimedia.org/wiki/File:Vaqueria_en_Acanceh,_Yucat%C3%A1n_4.jpg">Vaquería en Acanceh</a>, Escalante-Pasos, CC BY-SA 4.0.
+        Licencias: <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.es">CC BY-SA 2.0</a>.
+        Animaciones con <a href="https://animejs.com/">Anime.js</a> (MIT). Coordenadas de municipios: Open-Meteo.</p>
+    </details>
+    <p class="pie-legal">© <span id="anio">2026</span> RanchoControl</p>
+  </footer>
+
+  <div class="globo" id="globo" hidden></div>
+</body>
+</html>
